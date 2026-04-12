@@ -1,4 +1,39 @@
 import MenuItem from "@/components/MenuItem";
+import categoryImages from "@/data/categoryImages";
+
+const CategoryBanner = ({ catId, label, subtitle }) => {
+  const img = categoryImages[catId];
+  if (!img) return null;
+
+  return (
+    <div
+      className="relative w-full h-44 md:h-56 rounded-2xl overflow-hidden mb-6"
+      data-testid={`category-banner-${catId}`}
+    >
+      <img
+        src={img.url}
+        alt={img.alt}
+        className="w-full h-full object-cover"
+        loading="lazy"
+      />
+      {/* Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#1A3A3A]/85 via-[#1A3A3A]/60 to-transparent" />
+
+      {/* Text Content */}
+      <div className="absolute inset-0 flex flex-col justify-center px-6 md:px-10">
+        {subtitle && (
+          <p className="font-script text-[#D4AF37] text-2xl md:text-3xl mb-1 drop-shadow-sm">
+            {subtitle}
+          </p>
+        )}
+        <h3 className="font-playfair text-[#FDFBF7] text-2xl md:text-3xl font-bold tracking-tight drop-shadow-sm">
+          {label}
+        </h3>
+        <div className="w-16 h-[2px] bg-[#D4AF37] mt-3 rounded-full" />
+      </div>
+    </div>
+  );
+};
 
 const MenuSection = ({ items, expandedItems, onToggleExpand }) => {
   if (items.length === 0) {
@@ -27,26 +62,15 @@ const MenuSection = ({ items, expandedItems, onToggleExpand }) => {
   }, {});
 
   return (
-    <div className="space-y-12" data-testid="menu-items-container">
+    <div className="space-y-14" data-testid="menu-items-container">
       {Object.entries(grouped).map(([catId, group]) => (
         <div key={catId}>
-          {/* Category Header */}
-          <div className="flex items-center gap-4 mb-6">
-            <div>
-              {group.categorySubtitle && (
-                <p className="font-script text-[#D4AF37] text-xl md:text-2xl">
-                  {group.categorySubtitle}
-                </p>
-              )}
-              <h3
-                className="font-playfair text-[#1A3A3A] text-xl md:text-2xl font-bold"
-                data-testid={`category-header-${catId}`}
-              >
-                {group.categoryLabel}
-              </h3>
-            </div>
-            <div className="flex-1 gold-line" />
-          </div>
+          {/* Category Banner with Photo */}
+          <CategoryBanner
+            catId={catId}
+            label={group.categoryLabel}
+            subtitle={group.categorySubtitle}
+          />
 
           {/* Items Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">

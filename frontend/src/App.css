@@ -126,6 +126,37 @@
   padding: 6px 14px;
 }
 
+/* Dietary tag badges */
+.dietary-tag-vegan,
+.dietary-tag-gf,
+.dietary-tag-nf {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+}
+
+.dietary-tag-vegan {
+  background: rgba(22, 163, 74, 0.1);
+  color: #16a34a;
+  border: 1px solid rgba(22, 163, 74, 0.25);
+}
+
+.dietary-tag-gf {
+  background: rgba(180, 83, 9, 0.08);
+  color: #b45309;
+  border: 1px solid rgba(180, 83, 9, 0.2);
+}
+
+.dietary-tag-nf {
+  background: rgba(124, 58, 237, 0.08);
+  color: #7c3aed;
+  border: 1px solid rgba(124, 58, 237, 0.2);
+}
+
 /* Footer */
 .footer-section {
   background: #1A3A3A;

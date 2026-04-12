@@ -4,18 +4,25 @@ import HeroSection from "@/components/HeroSection";
 import Navbar from "@/components/Navbar";
 import CategoryTabs from "@/components/CategoryTabs";
 import MenuSection from "@/components/MenuSection";
+import DietaryFilters from "@/components/DietaryFilters";
 import Footer from "@/components/Footer";
 import { categories, menuItems } from "@/data/menuData";
 import { foodItems } from "@/data/foodData";
+import dietaryTagsMap from "@/data/dietaryTags";
 import { Search, X } from "lucide-react";
 
-const allItems = [...menuItems, ...foodItems];
+// Merge dietary tags into items
+const allItems = [...menuItems, ...foodItems].map((item) => ({
+  ...item,
+  dietaryTags: dietaryTagsMap[item.id] || [],
+}));
 
 function App() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedItems, setExpandedItems] = useState(new Set());
   const [highlightedItem, setHighlightedItem] = useState(null);
+  const [activeDietary, setActiveDietary] = useState(new Set());
   const itemRefs = useRef({});
   const deepLinkProcessed = useRef(false);
 
@@ -63,8 +70,13 @@ function App() {
           item.ingredients.some((ing) => ing.toLowerCase().includes(q))
       );
     }
+    if (activeDietary.size > 0) {
+      items = items.filter((item) =>
+        [...activeDietary].every((tag) => item.dietaryTags.includes(tag))
+      );
+    }
     return items;
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, searchQuery, activeDietary]);
 
   const toggleExpand = useCallback((itemId) => {
     setExpandedItems((prev) => {
@@ -73,6 +85,22 @@ function App() {
         next.delete(itemId);
       } else {
         next.add(itemId);
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleDietary = useCallback((tag) => {
+    if (tag === "clear") {
+      setActiveDietary(new Set());
+      return;
+    }
+    setActiveDietary((prev) => {
+      const next = new Set(prev);
+      if (next.has(tag)) {
+        next.delete(tag);
+      } else {
+        next.add(tag);
       }
       return next;
     });
@@ -132,6 +160,14 @@ function App() {
             activeCategory={activeCategory}
             onCategoryChange={setActiveCategory}
           />
+
+          {/* Dietary Filters */}
+          <div className="mt-5">
+            <DietaryFilters
+              activeDietary={activeDietary}
+              onToggle={toggleDietary}
+            />
+          </div>
 
           {/* Results Count */}
           <p className="text-sm text-[#5C7070] font-outfit mt-6 mb-6" data-testid="results-count">

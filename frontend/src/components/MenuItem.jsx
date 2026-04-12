@@ -121,6 +121,20 @@ const MenuItem = ({ item, isExpanded, onToggle, itemRef, isHighlighted }) => {
             <p className="font-outfit text-[#5C7070] text-sm mt-1 leading-relaxed">
               {item.description}
             </p>
+            {/* Dietary Tags */}
+            {item.dietaryTags && item.dietaryTags.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-2" data-testid={`dietary-badges-${item.id}`}>
+                {item.dietaryTags.includes("vegan") && (
+                  <span className="dietary-tag-vegan">Vegan</span>
+                )}
+                {item.dietaryTags.includes("gluten-free") && (
+                  <span className="dietary-tag-gf">GF</span>
+                )}
+                {item.dietaryTags.includes("nut-free") && (
+                  <span className="dietary-tag-nf">NF</span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Right: Price + Actions */}

@@ -37,7 +37,8 @@ Create a Landing page for Torino Social restaurant using the uploaded menu docum
 
 ## Prioritized Backlog
 - ~~P1: Add high-quality food images per category~~ DONE (Dec 2025)
+- ~~P2: Add menu item sharing functionality~~ DONE (Dec 2025)
 - P1: Add online reservation/contact form
-- P2: Add menu item sharing functionality
 - P2: Add dark mode toggle
 - P3: Add reviews/testimonials section
+- P3: Add dietary filters (Vegan, Gluten-Free, Nut-Free)

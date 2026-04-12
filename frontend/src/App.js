@@ -17,15 +17,19 @@ function App() {
   const [expandedItems, setExpandedItems] = useState(new Set());
   const [highlightedItem, setHighlightedItem] = useState(null);
   const itemRefs = useRef({});
+  const deepLinkProcessed = useRef(false);
 
   // Deep-link: check URL for ?item=xyz on load
   useEffect(() => {
+    if (deepLinkProcessed.current) return;
     const params = new URLSearchParams(window.location.search);
     const sharedItemId = params.get("item");
     if (!sharedItemId) return;
 
     const item = allItems.find((i) => i.id === sharedItemId);
     if (!item) return;
+
+    deepLinkProcessed.current = true;
 
     // Set the correct category so the item is visible
     setActiveCategory(item.category);
@@ -34,7 +38,7 @@ function App() {
     // Highlight it
     setHighlightedItem(sharedItemId);
 
-    // Scroll to the item after a short delay (for rendering)
+    // Scroll to the item after rendering
     const timer = setTimeout(() => {
       const el = itemRefs.current[sharedItemId];
       if (el) {
@@ -42,13 +46,7 @@ function App() {
       }
     }, 600);
 
-    // Clear highlight after animation
-    const clearTimer = setTimeout(() => setHighlightedItem(null), 3500);
-
-    return () => {
-      clearTimeout(timer);
-      clearTimeout(clearTimer);
-    };
+    return () => clearTimeout(timer);
   }, []);
 
   const filteredItems = useMemo(() => {

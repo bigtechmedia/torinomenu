@@ -155,12 +155,14 @@ html {
 
 /* Shared item highlight pulse */
 @keyframes highlightPulse {
-  0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.6); }
-  40% { box-shadow: 0 0 0 8px rgba(212, 175, 55, 0.2); }
-  100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); border-color: rgba(212, 175, 55, 0.25); }
+  10% { box-shadow: 0 0 0 6px rgba(212, 175, 55, 0.4); border-color: #D4AF37; }
+  30% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); border-color: #D4AF37; }
+  50% { box-shadow: 0 0 0 6px rgba(212, 175, 55, 0.3); border-color: #D4AF37; }
+  70% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); border-color: #D4AF37; }
+  85% { border-color: rgba(212, 175, 55, 0.5); }
 }
 
 .shared-highlight > .menu-card {
-  border-color: #D4AF37;
-  animation: highlightPulse 1.5s ease-out 2;
+  animation: highlightPulse 3s ease-out forwards;
 }

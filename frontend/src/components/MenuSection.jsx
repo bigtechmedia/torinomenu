@@ -35,7 +35,7 @@ const CategoryBanner = ({ catId, label, subtitle }) => {
   );
 };
 
-const MenuSection = ({ items, expandedItems, onToggleExpand }) => {
+const MenuSection = ({ items, expandedItems, onToggleExpand, highlightedItem, setItemRef }) => {
   if (items.length === 0) {
     return (
       <div className="text-center py-16" data-testid="no-results">
@@ -80,6 +80,8 @@ const MenuSection = ({ items, expandedItems, onToggleExpand }) => {
                 item={item}
                 isExpanded={expandedItems.has(item.id)}
                 onToggle={() => onToggleExpand(item.id)}
+                isHighlighted={highlightedItem === item.id}
+                itemRef={(el) => setItemRef(item.id, el)}
               />
             ))}
           </div>

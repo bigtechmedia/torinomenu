@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import "@/App.css";
 import HeroSection from "@/components/HeroSection";
 import Navbar from "@/components/Navbar";
@@ -15,6 +15,41 @@ function App() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedItems, setExpandedItems] = useState(new Set());
+  const [highlightedItem, setHighlightedItem] = useState(null);
+  const itemRefs = useRef({});
+
+  // Deep-link: check URL for ?item=xyz on load
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedItemId = params.get("item");
+    if (!sharedItemId) return;
+
+    const item = allItems.find((i) => i.id === sharedItemId);
+    if (!item) return;
+
+    // Set the correct category so the item is visible
+    setActiveCategory(item.category);
+    // Expand the shared item
+    setExpandedItems(new Set([sharedItemId]));
+    // Highlight it
+    setHighlightedItem(sharedItemId);
+
+    // Scroll to the item after a short delay (for rendering)
+    const timer = setTimeout(() => {
+      const el = itemRefs.current[sharedItemId];
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 600);
+
+    // Clear highlight after animation
+    const clearTimer = setTimeout(() => setHighlightedItem(null), 3500);
+
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(clearTimer);
+    };
+  }, []);
 
   const filteredItems = useMemo(() => {
     let items = allItems;
@@ -33,7 +68,7 @@ function App() {
     return items;
   }, [activeCategory, searchQuery]);
 
-  const toggleExpand = (itemId) => {
+  const toggleExpand = useCallback((itemId) => {
     setExpandedItems((prev) => {
       const next = new Set(prev);
       if (next.has(itemId)) {
@@ -43,7 +78,11 @@ function App() {
       }
       return next;
     });
-  };
+  }, []);
+
+  const setItemRef = useCallback((id, el) => {
+    itemRefs.current[id] = el;
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#FDFBF7]">
@@ -106,6 +145,8 @@ function App() {
             items={filteredItems}
             expandedItems={expandedItems}
             onToggleExpand={toggleExpand}
+            highlightedItem={highlightedItem}
+            setItemRef={setItemRef}
           />
         </div>
       </section>

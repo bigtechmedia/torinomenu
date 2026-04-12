@@ -1,52 +1,116 @@
-import { useEffect } from "react";
+import { useState, useMemo } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import HeroSection from "@/components/HeroSection";
+import Navbar from "@/components/Navbar";
+import CategoryTabs from "@/components/CategoryTabs";
+import MenuSection from "@/components/MenuSection";
+import Footer from "@/components/Footer";
+import { categories, menuItems } from "@/data/menuData";
+import { foodItems } from "@/data/foodData";
+import { Search, X } from "lucide-react";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+const allItems = [...menuItems, ...foodItems];
 
 function App() {
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedItems, setExpandedItems] = useState(new Set());
+
+  const filteredItems = useMemo(() => {
+    let items = allItems;
+    if (activeCategory !== "all") {
+      items = items.filter((item) => item.category === activeCategory);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      items = items.filter(
+        (item) =>
+          item.name.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.ingredients.some((ing) => ing.toLowerCase().includes(q))
+      );
+    }
+    return items;
+  }, [activeCategory, searchQuery]);
+
+  const toggleExpand = (itemId) => {
+    setExpandedItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) {
+        next.delete(itemId);
+      } else {
+        next.add(itemId);
+      }
+      return next;
+    });
+  };
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div className="min-h-screen bg-[#FDFBF7]">
+      <Navbar />
+      <HeroSection />
+
+      {/* Menu Section */}
+      <section id="menu" className="relative noise-bg py-16 md:py-24">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Section Header */}
+          <div className="text-center mb-10">
+            <p className="font-script text-[#D4AF37] text-3xl md:text-4xl mb-2">
+              Our Menu
+            </p>
+            <h2
+              className="font-playfair text-[#1A3A3A] text-3xl md:text-4xl font-bold tracking-tight"
+              data-testid="menu-heading"
+            >
+              Curated For Every Mood
+            </h2>
+            <div className="gold-line w-24 mx-auto mt-4" />
+          </div>
+
+          {/* Search Bar */}
+          <div className="max-w-md mx-auto mb-8 relative" data-testid="menu-search-container">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#D4AF37]" />
+            <input
+              type="text"
+              data-testid="menu-search-input"
+              placeholder="Search menu items, ingredients..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="search-input w-full pl-11 pr-10 py-3 font-outfit text-[#1A3A3A] text-base placeholder:text-[#5C7070]"
+            />
+            {searchQuery && (
+              <button
+                data-testid="search-clear-btn"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C7070] hover:text-[#1A3A3A]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Category Tabs */}
+          <CategoryTabs
+            categories={categories}
+            activeCategory={activeCategory}
+            onCategoryChange={setActiveCategory}
+          />
+
+          {/* Results Count */}
+          <p className="text-sm text-[#5C7070] font-outfit mt-6 mb-6" data-testid="results-count">
+            {filteredItems.length} item{filteredItems.length !== 1 ? "s" : ""} found
+          </p>
+
+          {/* Menu Items Grid */}
+          <MenuSection
+            items={filteredItems}
+            expandedItems={expandedItems}
+            onToggleExpand={toggleExpand}
+          />
+        </div>
+      </section>
+
+      <Footer />
     </div>
   );
 }

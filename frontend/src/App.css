@@ -1,34 +1,154 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+/* Torino Social - Global Styles */
+
+.font-playfair {
+  font-family: 'Playfair Display', serif;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+.font-script {
+  font-family: 'Dancing Script', cursive;
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.font-outfit {
+  font-family: 'Outfit', sans-serif;
 }
 
-.App-link {
-    color: #61dafb;
+/* Hero section */
+.hero-section {
+  background-color: #1A3A3A;
+  position: relative;
+  overflow: hidden;
+  min-height: 80vh;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.hero-overlay {
+  background: linear-gradient(135deg, rgba(26, 58, 58, 0.92) 0%, rgba(26, 58, 58, 0.75) 100%);
+}
+
+/* Gold accent line */
+.gold-line {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #D4AF37, transparent);
+}
+
+.gold-line-left {
+  height: 2px;
+  background: linear-gradient(90deg, #D4AF37, transparent);
+}
+
+/* Menu item card */
+.menu-card {
+  background: #FDFBF7;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  transition: transform 0.2s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.menu-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(212, 175, 55, 0.6);
+  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.1);
+}
+
+/* Eye icon button */
+.eye-btn {
+  color: #D4AF37;
+  transition: all 0.2s ease;
+}
+
+.eye-btn:hover {
+  color: #1A3A3A;
+  transform: scale(1.1);
+}
+
+.eye-btn.active {
+  color: #1A3A3A;
+  background: rgba(212, 175, 55, 0.15);
+}
+
+/* Expanded detail section */
+.expand-section {
+  background: #F5F1E6;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-top: none;
+}
+
+/* Category tab */
+.category-tab {
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.category-tab.active {
+  background: #1A3A3A;
+  color: #FDFBF7;
+}
+
+.category-tab:not(.active):hover {
+  background: rgba(26, 58, 58, 0.08);
+}
+
+/* Glassmorphism navbar */
+.glass-nav {
+  background: rgba(253, 251, 247, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+/* Search input */
+.search-input {
+  border-bottom: 2px solid rgba(212, 175, 55, 0.4);
+  background: transparent;
+  transition: border-color 0.2s ease;
+}
+
+.search-input:focus {
+  border-bottom-color: #D4AF37;
+  outline: none;
+}
+
+/* Ingredient pill */
+.ingredient-pill {
+  background: rgba(26, 58, 58, 0.06);
+  border: 1px solid rgba(26, 58, 58, 0.1);
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 20px;
+  display: inline-block;
+}
+
+/* Calorie badge */
+.calorie-badge {
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  color: #1A3A3A;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 6px 14px;
+}
+
+/* Footer */
+.footer-section {
+  background: #1A3A3A;
+  color: #FDFBF7;
+}
+
+/* Smooth scroll */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Animation for staggered items */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 0.4s ease forwards;
 }

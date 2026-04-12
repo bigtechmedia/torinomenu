@@ -41,4 +41,4 @@ Create a Landing page for Torino Social restaurant using the uploaded menu docum
 - P1: Add online reservation/contact form
 - P2: Add dark mode toggle
 - P3: Add reviews/testimonials section
-- P3: Add dietary filters (Vegan, Gluten-Free, Nut-Free)
+- ~~P3: Add dietary filters (Vegan, Gluten-Free, Nut-Free)~~ DONE (Dec 2025)

@@ -33,7 +33,16 @@ Create a Landing page for Torino Social restaurant using the uploaded menu docum
 - Search filtering by name, description, ingredients
 - Glassmorphism sticky navbar
 - Mobile responsive (1-column stacking)
-- All tests passing (100%)
+- Food photography banners for all 24 categories
+- Share feature with deep-linking (Copy Link, WhatsApp, X, Facebook)
+- Dietary filters (Vegan, Gluten-Free, Nut-Free) with AND logic
+- **Full Admin Panel** at /admin with:
+  - Menu Items CRUD (add, edit, delete, hide/unhide)
+  - Site Branding editor (logo, tagline, hero text, footer address)
+  - Categories editor (name, subtitle)
+  - Auto-seeding from static data on first visit
+  - MongoDB-backed persistence
+  - Responsive mobile admin layout
 
 ## Prioritized Backlog
 - ~~P1: Add high-quality food images per category~~ DONE (Dec 2025)

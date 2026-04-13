@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { MapPin } from "lucide-react";
 
-const Navbar = () => {
+const Navbar = ({ settings }) => {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -26,14 +26,14 @@ const Navbar = () => {
                 scrolled ? "text-[#1A3A3A]" : "text-[#FDFBF7]"
               }`}
             >
-              TORINO
+              {settings?.logo_text || "TORINO"}
             </span>
             <span
               className={`font-outfit text-[10px] md:text-xs tracking-[0.3em] uppercase -mt-1 transition-colors duration-300 ${
                 scrolled ? "text-[#D4AF37]" : "text-[#D4AF37]"
               }`}
             >
-              Social
+              {settings?.logo_subtitle || "Social"}
             </span>
           </a>
 

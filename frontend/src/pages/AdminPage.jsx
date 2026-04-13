@@ -10,7 +10,7 @@ import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } 
 import { CSS } from "@dnd-kit/utilities";
 import {
   ArrowLeft, Save, Plus, Trash2, Pencil, X, Search, Loader2, CheckCircle2, AlertCircle,
-  GripVertical, ImagePlus, LogOut, Upload,
+  GripVertical, ImagePlus, LogOut, Upload, Download, FileUp, Eye, EyeOff, CheckSquare, Square,
 } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -264,6 +264,9 @@ export default function AdminPage() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [reorderMode, setReorderMode] = useState(false);
   const [savingOrder, setSavingOrder] = useState(false);
+  const [selectedItems, setSelectedItems] = useState(new Set());
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const showToast = useCallback((message, type = "success") => setToast({ message, type }), []);
@@ -400,6 +403,103 @@ export default function AdminPage() {
     return true;
   });
 
+  // ─── Bulk Selection ───
+  const toggleSelect = (id) => {
+    setSelectedItems((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedItems(new Set(filtered.map((i) => i.id)));
+  };
+
+  const deselectAll = () => setSelectedItems(new Set());
+
+  const handleBulkVisibility = async (visible) => {
+    const ids = [...selectedItems];
+    if (!ids.length) return;
+    setBulkLoading(true);
+    try {
+      await authAxios.patch(`${API}/admin/menu/bulk-visibility`, { item_ids: ids, visible });
+      setItems((prev) => prev.map((i) => (ids.includes(i.id) ? { ...i, visible } : i)));
+      showToast(`${ids.length} item${ids.length > 1 ? "s" : ""} ${visible ? "shown" : "hidden"}!`);
+      setSelectedItems(new Set());
+    } catch { showToast("Bulk action failed", "error"); }
+    setBulkLoading(false);
+  };
+
+  // ─── CSV Export ───
+  const handleExportCSV = () => {
+    const escapeCSV = (val) => {
+      const s = String(val ?? "");
+      if (s.includes(",") || s.includes('"') || s.includes("\n")) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    };
+    const headers = ["id", "name", "description", "price", "category", "categoryLabel", "categorySectionTitle", "ingredients", "calories", "healthAdvantages", "dietaryTags", "visible", "image_url"];
+    const rows = items.map((item) =>
+      headers.map((h) => {
+        if (h === "ingredients") return escapeCSV((item.ingredients || []).join("; "));
+        if (h === "dietaryTags") return escapeCSV((item.dietaryTags || []).join("; "));
+        return escapeCSV(item[h]);
+      }).join(",")
+    );
+    const csv = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `torino-menu-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${items.length} items as CSV`);
+  };
+
+  // ─── CSV Import ───
+  const handleImportCSV = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter((l) => l.trim());
+      if (lines.length < 2) { showToast("CSV file is empty", "error"); setImporting(false); return; }
+      const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+      const parsedItems = [];
+      for (let i = 1; i < lines.length; i++) {
+        const vals = [];
+        let current = "";
+        let inQuotes = false;
+        for (const char of lines[i]) {
+          if (char === '"') { inQuotes = !inQuotes; continue; }
+          if (char === "," && !inQuotes) { vals.push(current.trim()); current = ""; continue; }
+          current += char;
+        }
+        vals.push(current.trim());
+        const row = {};
+        headers.forEach((h, idx) => {
+          const val = vals[idx] || "";
+          if (h === "ingredients") { row[h] = val ? val.split(";").map((s) => s.trim()).filter(Boolean) : []; }
+          else if (h === "dietaryTags") { row[h] = val ? val.split(";").map((s) => s.trim()).filter(Boolean) : []; }
+          else if (h === "price" || h === "calories") { row[h] = parseInt(val) || 0; }
+          else if (h === "visible") { row[h] = val.toLowerCase() !== "false" && val !== "0"; }
+          else { row[h] = val; }
+        });
+        if (row.name) parsedItems.push(row);
+      }
+      if (!parsedItems.length) { showToast("No valid items found in CSV", "error"); setImporting(false); return; }
+      const res = await authAxios.post(`${API}/admin/menu/import-csv`, { items: parsedItems });
+      showToast(`Imported: ${res.data.created} created, ${res.data.updated} updated`);
+      await loadData();
+    } catch (err) {
+      showToast("Import failed: " + (err.response?.data?.detail || err.message), "error");
+    }
+    setImporting(false);
+    e.target.value = "";
+  };
+
   if (loading || seeding) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -453,13 +553,14 @@ export default function AdminPage() {
         {/* ═══ MENU ITEMS TAB ═══ */}
         {tab === "items" && (
           <div>
-            <div className="flex flex-col sm:flex-row gap-3 mb-5">
+            {/* Toolbar Row 1: Search + Filter + Actions */}
+            <div className="flex flex-col sm:flex-row gap-3 mb-3">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input data-testid="admin-search" value={search} onChange={(e) => setSearch(e.target.value)} disabled={reorderMode}
                   placeholder="Search items..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm font-outfit focus:border-[#D4AF37] focus:outline-none disabled:opacity-50" />
               </div>
-              <select data-testid="admin-cat-filter" value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setReorderMode(false); }}
+              <select data-testid="admin-cat-filter" value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setReorderMode(false); setSelectedItems(new Set()); }}
                 className="px-3 py-2.5 border rounded-xl text-sm font-outfit bg-white focus:border-[#D4AF37] focus:outline-none min-w-[140px]">
                 <option value="all">All Categories</option>
                 {categories.filter((c) => c.id !== "all").map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
@@ -484,6 +585,50 @@ export default function AdminPage() {
               )}
             </div>
 
+            {/* Toolbar Row 2: CSV + Select controls */}
+            {!reorderMode && (
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                <button onClick={handleExportCSV} data-testid="export-csv-btn"
+                  className="flex items-center gap-1.5 px-3 py-1.5 border rounded-lg text-xs font-outfit text-gray-600 hover:border-[#D4AF37] hover:text-[#1A3A3A] transition-colors">
+                  <Download className="w-3.5 h-3.5" /> Export CSV
+                </button>
+                <label className="flex items-center gap-1.5 px-3 py-1.5 border rounded-lg text-xs font-outfit text-gray-600 hover:border-[#D4AF37] hover:text-[#1A3A3A] transition-colors cursor-pointer" data-testid="import-csv-btn">
+                  {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileUp className="w-3.5 h-3.5" />}
+                  {importing ? "Importing..." : "Import CSV"}
+                  <input type="file" accept=".csv" className="hidden" onChange={handleImportCSV} disabled={importing} />
+                </label>
+                <span className="text-gray-300 mx-1">|</span>
+                <button onClick={selectAllFiltered} data-testid="select-all-btn"
+                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-outfit text-gray-500 hover:text-[#1A3A3A] transition-colors">
+                  <CheckSquare className="w-3.5 h-3.5" /> Select All
+                </button>
+                {selectedItems.size > 0 && (
+                  <button onClick={deselectAll} data-testid="deselect-all-btn"
+                    className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-outfit text-gray-500 hover:text-[#1A3A3A] transition-colors">
+                    <Square className="w-3.5 h-3.5" /> Deselect
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Bulk Action Bar */}
+            {selectedItems.size > 0 && !reorderMode && (
+              <div className="bg-[#1A3A3A] rounded-xl px-4 py-3 mb-4 flex flex-wrap items-center gap-3" data-testid="bulk-action-bar">
+                <span className="font-outfit text-sm text-white font-medium">{selectedItems.size} selected</span>
+                <div className="flex items-center gap-2 ml-auto">
+                  <button onClick={() => handleBulkVisibility(true)} disabled={bulkLoading} data-testid="bulk-show-btn"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white text-xs font-outfit rounded-lg hover:bg-green-700 disabled:opacity-50">
+                    {bulkLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Eye className="w-3.5 h-3.5" />} Show
+                  </button>
+                  <button onClick={() => handleBulkVisibility(false)} disabled={bulkLoading} data-testid="bulk-hide-btn"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-600 text-white text-xs font-outfit rounded-lg hover:bg-gray-700 disabled:opacity-50">
+                    {bulkLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <EyeOff className="w-3.5 h-3.5" />} Hide
+                  </button>
+                  <button onClick={deselectAll} className="text-white/60 hover:text-white text-xs font-outfit ml-2">Cancel</button>
+                </div>
+              </div>
+            )}
+
             {reorderMode && (
               <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 mb-4 flex items-center gap-2">
                 <GripVertical className="w-4 h-4 text-amber-600" />
@@ -504,12 +649,20 @@ export default function AdminPage() {
                 </SortableContext>
               </DndContext>
             ) : (
-              /* Grid View */
+              /* Grid View with checkboxes */
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {filtered.map((item) => (
+                {filtered.map((item) => {
+                  const isSelected = selectedItems.has(item.id);
+                  return (
                   <div key={item.id} data-testid={`admin-item-${item.id}`}
-                    className={`bg-white border rounded-xl p-4 transition-all ${!item.visible ? "opacity-60 border-dashed" : "border-gray-200"}`}>
-                    <div className="flex items-start gap-3 mb-2">
+                    className={`bg-white border rounded-xl p-4 transition-all relative ${!item.visible ? "opacity-60 border-dashed" : "border-gray-200"} ${isSelected ? "ring-2 ring-[#D4AF37] border-[#D4AF37]" : ""}`}>
+                    {/* Checkbox */}
+                    <button onClick={() => toggleSelect(item.id)} data-testid={`select-item-${item.id}`}
+                      className={`absolute top-3 left-3 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
+                        isSelected ? "bg-[#D4AF37] border-[#D4AF37]" : "border-gray-300 hover:border-[#D4AF37]"}`}>
+                      {isSelected && <svg className="w-3 h-3 text-white" viewBox="0 0 12 12"><path d="M10 3L4.5 8.5 2 6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                    </button>
+                    <div className="flex items-start gap-3 mb-2 pl-7">
                       {item.image_url && <img src={item.image_url} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
@@ -540,7 +693,8 @@ export default function AdminPage() {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

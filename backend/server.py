@@ -165,6 +165,64 @@ async def reorder_items(data: dict, admin: dict = Depends(get_current_admin)):
         await db.menu_items.update_one({"id": item_id}, {"$set": {"order": i}})
     return {"success": True, "count": len(item_ids)}
 
+# ─── Bulk Visibility ───
+
+@api_router.patch("/admin/menu/bulk-visibility")
+async def bulk_visibility(data: dict, admin: dict = Depends(get_current_admin)):
+    item_ids = data.get("item_ids", [])
+    visible = data.get("visible", True)
+    if not item_ids:
+        raise HTTPException(status_code=400, detail="No items provided")
+    result = await db.menu_items.update_many(
+        {"id": {"$in": item_ids}},
+        {"$set": {"visible": visible}}
+    )
+    return {"success": True, "modified": result.modified_count, "visible": visible}
+
+# ─── CSV Import ───
+
+@api_router.post("/admin/menu/import-csv")
+async def import_csv(data: dict, admin: dict = Depends(get_current_admin)):
+    rows = data.get("items", [])
+    if not rows:
+        raise HTTPException(status_code=400, detail="No items provided")
+    created = 0
+    updated = 0
+    for row in rows:
+        row.pop("_id", None)
+        row.setdefault("visible", True)
+        row.setdefault("order", 999)
+        row.setdefault("dietaryTags", [])
+        row.setdefault("ingredients", [])
+        row.setdefault("calories", 0)
+        row.setdefault("healthAdvantages", "")
+        row.setdefault("image_url", "")
+        if isinstance(row.get("price"), str):
+            try:
+                row["price"] = int(row["price"])
+            except ValueError:
+                row["price"] = 0
+        if isinstance(row.get("calories"), str):
+            try:
+                row["calories"] = int(row["calories"])
+            except ValueError:
+                row["calories"] = 0
+        if isinstance(row.get("visible"), str):
+            row["visible"] = row["visible"].lower() in ("true", "1", "yes")
+        item_id = row.get("id")
+        if item_id:
+            existing = await db.menu_items.find_one({"id": item_id})
+            if existing:
+                row.pop("id", None)
+                await db.menu_items.update_one({"id": item_id}, {"$set": row})
+                updated += 1
+                continue
+        if not item_id:
+            row["id"] = "imp-" + str(uuid.uuid4())[:6]
+        await db.menu_items.insert_one(row)
+        created += 1
+    return {"success": True, "created": created, "updated": updated, "total": len(rows)}
+
 @api_router.put("/admin/menu/{item_id}")
 async def update_menu_item(item_id: str, updates: dict, admin: dict = Depends(get_current_admin)):
     updates.pop("_id", None)
